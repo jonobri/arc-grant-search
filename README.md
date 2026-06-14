@@ -59,6 +59,40 @@ The following options can be used to specify the output format:
 - `--csv`: CSV output filename
 - `--sqlite`: SQLite output filename
 
+## Field of Research (FoR) reference data
+
+The `fields-of-research/` directory holds reference data for the ANZSRC 2020 Field
+of Research (FoR) classification the ARC uses to code grants, so you don't need to
+look codes up externally when building `--four-digit-for` / `--two-digit-for` filters:
+
+- `anzsrc2020_for.csv` — the full classification, one row per code (2-digit
+  divisions, 4-digit groups, 6-digit fields) with `level, code, title, group_code,
+  division_code`.
+- `housing_for_codes.csv` — a worked example: the subset of FoR fields relevant to
+  housing research, tagged `core` / `adjacent` / `planning`.
+- `anzsrc2020_for.xlsx` — the source ABS workbook (*1297.0 ANZSRC 2020*) the CSVs
+  are extracted from.
+- `_about_FoR_codes.md` — documents these files and how they map onto the search
+  filters.
+
+Note: `search.py` filters at the **4-digit** group level, not the 6-digit field
+level, so to target a specific field (e.g. `330403 Housing markets`) you filter on
+its parent group (`--four-digit-for 3304`). See `_about_FoR_codes.md` for detail.
+
+### Worked example: housing grants
+
+Because the closest housing pull is the union of groups `3304` and `4407`, and
+`4407` (Policy and Administration) covers far more than housing, `housing_filter.py`
+post-filters a result set down to grants that actually mention housing (keyword
+matched, with an auditable `matched_keywords` column):
+
+```sh
+python search.py --four-digit-for 3304 --year-from 2022 --year-to 2025 --csv results/g3304.csv
+python search.py --four-digit-for 4407 --year-from 2022 --year-to 2025 --csv results/g4407.csv
+# combine the two .db files, then:
+python housing_filter.py results/<union>.db --out results/housing_grants
+```
+
 ## Example usage
 
 To search for grants with the phrase "climate change" and export the results to a CSV file:
